@@ -24,7 +24,6 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import train_test_split
-
 # -------- Logging --------
 logging.basicConfig(
     level=logging.INFO,
@@ -121,8 +120,8 @@ def save_metrics(metrics: dict, output_path: str = "metrics.json") -> None:
     logger.info(f"Saved metrics → {output_path}")
 
 # --------- MLflow logging ---------
-
-
+mlflow.set_tracking_uri("http://localhost:5000")
+mlflow.set_experiment("house-price-prediction")
 
 # --------- Pipeline entry point ---------
 def main():
@@ -158,19 +157,37 @@ def main():
     )
 
     # --------- Train ---------
-    model = get_model(params)
-    logger.info("Training model...")
-    model.fit(X_train, y_train)
-    logger.info("Training complete.")
+    with mlflow.start_run(run_name="random_forest_run_n_150"):
 
-    # --------- Evaluate ----------
-    metrics = evaluate_model(model, X_test, y_test)
+        model = get_model(params)
+        logger.info("Training model...")
+        model.fit(X_train, y_train)
+        logger.info("Training complete.")
 
-    # --------- Log to MLflow ---------
+        # --------- Log parameters ---------
+        mlflow.log_param("model_type", params["train"]["model"])
+        mlflow.log_param("random_state", params["train"]["random_state"])
 
-    # --------- Save model artifact locally ----------
-    # We save a local copy in addition to the MLflow artifact store.
-    # DVC will version this file. The inference API loads from this path.
+        if params["train"]["model"] == "random_forest":
+            rf_params = params["train"]["random_forest"]
+            mlflow.log_param("n_estimators", rf_params["n_estimators"])
+            mlflow.log_param("max_depth", rf_params["max_depth"])
+            mlflow.log_param("min_samples_split", rf_params["min_samples_split"])
+
+        # --------- Evaluate ----------
+        metrics = evaluate_model(model, X_test, y_test)
+
+        # --------- Log metrics ---------
+        for name, value in metrics.items():
+            mlflow.log_metric(name, float(value))
+
+        # --------- Log model artifact ---------
+        mlflow.sklearn.log_model(model, name="model")
+        
+
+        # --------- Save model artifact locally ----------
+        # We save a local copy in addition to the MLflow artifact store.
+        # DVC will version this file. The inference API loads from this path.
     joblib.dump(model, model_artifact_path)
     logger.info(f"Saved model artifact → {model_artifact_path}")
     # Save metrics for DVC tracking
