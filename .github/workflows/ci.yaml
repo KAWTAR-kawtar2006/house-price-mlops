@@ -1,0 +1,32 @@
+name: CI - Code Quality and Training
+
+on:
+  push:
+    branches: [CI_branche]
+  workflow_dispatch:
+
+jobs:
+
+  # ── Job 1: Quality gate ──────────────────────────────────────────────────
+  # Runs first. Training only starts if this job passes.
+  test:
+    name: Lint and Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        run: pytest tests/ -v 
+
+ 
