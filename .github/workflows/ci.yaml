@@ -6,9 +6,6 @@ on:
   workflow_dispatch:
 
 jobs:
-
-  # ── Job 1: Quality gate ──────────────────────────────────────────────────
-  # Runs first. Training only starts if this job passes.
   test:
     name: Lint and Test
     runs-on: ubuntu-latest
