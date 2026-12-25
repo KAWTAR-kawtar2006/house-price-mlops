@@ -157,7 +157,7 @@ def main():
     )
 
     # --------- Train ---------
-    with mlflow.start_run(run_name="random_forest_run"):
+    with mlflow.start_run(run_name="random_forest_run_n_150"):
 
         model = get_model(params)
         logger.info("Training model...")
